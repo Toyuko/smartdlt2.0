@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfirmationUrl, buildReferenceSlipUrl, buildVerificationUrl, isReference, parseScanPayload, resolveTicketOrigin } from "@/lib/booking/codes";
+import { buildConfirmationUrl, buildReferenceSlipUrl, buildVerificationUrl, isReference, parseScanPayload, resolveTicketOrigin, ticketScanOrigins } from "@/lib/booking/codes";
 import { createDemoBooking, type BookingWriter } from "@/lib/booking/create-booking";
 import { decideVerificationOutcome } from "@/lib/booking/outcomes";
 import { toPublicBooking, type PublicBooking } from "@/lib/booking/public-view";
@@ -161,8 +161,8 @@ describe("demo booking rules", () => {
   it("builds ticket links from the deployment origin", () => {
     const previous = process.env.APP_BASE_URL;
     try {
-      process.env.APP_BASE_URL = "https://smartdlt2.vercel.app/";
-      expect(resolveTicketOrigin({ get: () => "localhost:3000" })).toBe("https://smartdlt2.vercel.app");
+      process.env.APP_BASE_URL = "https://thaidltsystem.vercel.app/";
+      expect(resolveTicketOrigin({ get: () => "localhost:3000" })).toBe("https://thaidltsystem.vercel.app");
       delete process.env.APP_BASE_URL;
       expect(
         resolveTicketOrigin({
@@ -198,6 +198,20 @@ describe("demo booking rules", () => {
       reference: "W20261029113827AQD",
     });
     expect(parseScanPayload(`${url}?email=a@example.com`, ["https://demo.example"]).type).toBe("rejected");
+  });
+
+  it("accepts new tickets and tickets issued on the previous host", () => {
+    const token = "b".repeat(32);
+    const origins = ticketScanOrigins("https://thaidltsystem.vercel.app");
+    expect(parseScanPayload(buildVerificationUrl("https://thaidltsystem.vercel.app", token), origins)).toEqual({
+      type: "token",
+      token,
+    });
+    expect(parseScanPayload(buildVerificationUrl("https://smartdlt2.vercel.app", token), origins)).toEqual({
+      type: "token",
+      token,
+    });
+    expect(parseScanPayload(buildVerificationUrl("https://evil.example", token), origins).type).toBe("rejected");
   });
 
   it("describes appointment state without treating a finished visit as still valid", () => {

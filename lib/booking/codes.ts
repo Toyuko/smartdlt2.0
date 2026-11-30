@@ -36,6 +36,9 @@ export function buildConfirmationUrl(origin: string, reference: string) {
   return url.toString();
 }
 
+export const CURRENT_TICKET_ORIGIN = "https://thaidltsystem.vercel.app";
+export const PREVIOUS_TICKET_ORIGIN = "https://smartdlt2.vercel.app";
+
 export function resolveTicketOrigin(headerList: { get(name: string): string | null }) {
   const configured = process.env.APP_BASE_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
@@ -43,6 +46,10 @@ export function resolveTicketOrigin(headerList: { get(name: string): string | nu
   const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
   if (!host) return "";
   return `${proto}://${host}`;
+}
+
+export function ticketScanOrigins(currentOrigin: string) {
+  return [...new Set([currentOrigin, CURRENT_TICKET_ORIGIN, PREVIOUS_TICKET_ORIGIN].filter(Boolean))];
 }
 
 export function parseScanPayload(raw: string, allowedOrigins: string[]) {

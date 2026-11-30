@@ -10,7 +10,7 @@ import { formatIdentityNumber } from "@/lib/booking/identity";
 import { renewalReviewEntries } from "@/lib/booking/renewal-form";
 import { DEMO_NOTICE } from "@/lib/demo-notice";
 import { Button, Field, Panel, inputClass } from "@/components/ui";
-import { parseScanPayload } from "@/lib/booking/codes";
+import { parseScanPayload, ticketScanOrigins } from "@/lib/booking/codes";
 import type { VerificationOutcome } from "@/lib/booking/outcomes";
 import type { PublicBooking } from "@/lib/booking/public-view";
 import { isPublicConfigured } from "@/lib/public-env";
@@ -422,7 +422,7 @@ export function Scanner() {
         { facingMode: "environment" },
         { fps: 8, qrbox: 220 },
         (text) => {
-          const parsed = parseScanPayload(text, [window.location.origin]);
+          const parsed = parseScanPayload(text, ticketScanOrigins(window.location.origin));
           if (parsed.type === "rejected") {
             setMessage("invalid");
             return;
@@ -460,7 +460,7 @@ export function Scanner() {
           className="mt-4 flex flex-col gap-3 sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault();
-            const parsed = parseScanPayload(manual, [window.location.origin]);
+            const parsed = parseScanPayload(manual, ticketScanOrigins(window.location.origin));
             if (parsed.type === "rejected") {
               setMessage("invalid");
               return;
