@@ -90,6 +90,7 @@ describe("demo booking rules", () => {
     expect(normalizeIdentityNumber("1-1037-00123-45-8")).toBe("1103700123458");
     expect(formatIdentityNumber("1103700123458")).toBe("1-1037-00123-45-8");
     expect(normalizeIdentityNumber("hn755235")).toBe("HN755235");
+    expect(normalizeIdentityNumber("PFRA19FI38170")).toBe("PFRA19FI38170");
     expect(normalizeIdentityNumber("1103700123456")).toBeNull();
     expect(bookingRequestSchema.safeParse({ ...request, identityNumber: "HN755235" }).success).toBe(true);
     expect(bookingRequestSchema.safeParse({ ...request, identityNumber: "" }).success).toBe(false);

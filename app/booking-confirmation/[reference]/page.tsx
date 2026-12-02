@@ -7,6 +7,7 @@ import { TicketMissing, TicketUnavailable } from "@/components/booking/electroni
 import { SetupRequired } from "@/components/language";
 import { buildReferenceSlipUrl, resolveTicketOrigin } from "@/lib/booking/codes";
 import { loadTicketByReference } from "@/lib/booking/ticket";
+import { slipBooking } from "@/lib/booking/ticket-view";
 import { SetupError } from "@/lib/http";
 
 export const instant = false;
@@ -32,7 +33,7 @@ async function ConfirmationLoader({ params }: { params: Promise<{ reference: str
     if (result.state !== "ready") return <TicketMissing />;
     const origin = resolveTicketOrigin(await headers());
     const ticketUrl = origin ? buildReferenceSlipUrl(origin, result.booking.reference) : "";
-    return <ConfirmationScreen booking={result.booking} outcome={result.outcome} initialTicketUrl={ticketUrl} />;
+    return <ConfirmationScreen booking={slipBooking(result.booking)} outcome={result.outcome} initialTicketUrl={ticketUrl} />;
   } catch (error) {
     if (error instanceof SetupError) {
       return (

@@ -68,11 +68,28 @@ function splitDisplayName(name: string) {
   return { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
 }
 
+const FIRST_TIME_CAR_EN = /^first[-\s]time application\s*(?:[—–-]|,)\s*car$/i;
+const FIRST_TIME_CAR_TH = /^คำขอครั้งแรก\s*[—–-]\s*รถยนต์$/;
+
+/** Service text shown on a confirmation slip. First-time car is not appended. */
+export function slipServiceName(service: string, serviceSlug: string) {
+  const trimmed = service.trim();
+  if (serviceSlug === "new-car" || FIRST_TIME_CAR_EN.test(trimmed) || FIRST_TIME_CAR_TH.test(trimmed)) return "";
+  return service;
+}
+
+export function slipBooking<T extends Pick<PublicBooking, "serviceName" | "serviceNameTh" | "serviceSlug">>(booking: T): T {
+  const serviceName = slipServiceName(booking.serviceName, booking.serviceSlug);
+  const serviceNameTh = slipServiceName(booking.serviceNameTh, booking.serviceSlug);
+  if (serviceName === booking.serviceName && serviceNameTh === booking.serviceNameTh) return booking;
+  return { ...booking, serviceName, serviceNameTh };
+}
+
 export function presentTicket(booking: PublicBooking, locale: "en" | "th") {
   const names = splitDisplayName(booking.applicantDisplayName);
   const applicant = applicantShort(booking.applicantCategory);
   const category = locale === "th" ? booking.categoryLabelTh : booking.categoryLabel;
-  const service = locale === "th" ? booking.serviceNameTh : booking.serviceName;
+  const service = slipServiceName(locale === "th" ? booking.serviceNameTh : booking.serviceName, booking.serviceSlug);
   const categoryUpper = category.toUpperCase();
   return {
     date: formatBookingDate(booking.startsAt),

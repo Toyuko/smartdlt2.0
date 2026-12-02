@@ -8,7 +8,7 @@ import { ElectronicTicket, TicketMissing, TicketUnavailable } from "@/components
 import { AppProviders } from "@/components/language";
 import { categoryBySlug, snapshotGuidance } from "@/lib/booking/categories";
 import { createDemoBooking, type BookingWriter } from "@/lib/booking/create-booking";
-import { DATABASE_RETRY_TH, TICKET_STATUS_TH } from "@/lib/booking/ticket-view";
+import { DATABASE_RETRY_TH, presentTicket, TICKET_STATUS_TH } from "@/lib/booking/ticket-view";
 import { formatSlotRange } from "@/lib/time";
 import { DEMO_NOTICE } from "@/lib/demo-notice";
 import type { PublicBooking } from "@/lib/booking/public-view";
@@ -76,26 +76,50 @@ describe("booking confirmation and electronic ticket", () => {
   it("shows the saved appointment, office, and demo-ticket QR", async () => {
     renderConfirmation();
     expect(formatSlotRange(startsAt, endsAt)).toBe("08:00–09:00 AM");
-    expect(screen.getByRole("heading", { name: "ข้อมูลการจองคิว" })).toBeInTheDocument();
-    expect(screen.getByText("29/10/2569")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Booking information" })).toBeInTheDocument();
+    expect(screen.getByText("29/10/2026")).toBeInTheDocument();
     expect(screen.getByText("08:00")).toBeInTheDocument();
-    expect(screen.getByText("ใบอนุญาตขับขี่ไทยใหม่: คำขอครั้งแรก — รถจักรยานยนต์")).toBeInTheDocument();
+    expect(screen.getByText("New Thai Driving Licence: First-time application — motorcycle")).toBeInTheDocument();
     expect(screen.getByText("Sample Visitor")).toBeInTheDocument();
     expect(screen.getByTestId("identity-number")).toHaveTextContent("HN755235");
     expect(screen.getAllByText("VD-TEST-BOOK").length).toBeGreaterThan(0);
-    expect(screen.getByTestId("office-name")).toHaveTextContent("สำนักงานสาธิตชื่อยาว");
+    expect(screen.getByTestId("office-name")).toHaveTextContent("SmartDLT2.0 Riverside Demo Office with a long display name");
     expect(screen.getByTestId("office-name").className).toContain("break-words");
-    expect(screen.getByText("รถจักรยานยนต์")).toBeInTheDocument();
+    expect(screen.getByText("Motorcycle")).toBeInTheDocument();
     expect(screen.getByTestId("qr-print")).toHaveAttribute("data-qr-payload", ticketUrl);
     expect(screen.queryByText(/DEMO QR CODE/)).not.toBeInTheDocument();
     expect(screen.getByTestId("print-disclaimer")).toHaveTextContent(DEMO_NOTICE);
     expect(screen.getByTestId("confirmation-layout").className).toContain("max-w-md");
     expect(screen.getByTestId("confirmation-layout").className).not.toContain("lg:max-w-xl");
     expect(screen.getByTestId("confirmation-layout").className).toContain("overflow-x-hidden");
-    await userEvent.click(screen.getByRole("button", { name: "รายละเอียดเอกสารที่ต้องเตรียม" }));
+    await userEvent.click(screen.getByRole("button", { name: "Required Documents to prepare" }));
     expect(screen.getByText("Sample checklist — foreign applicant")).toBeInTheDocument();
     expect(screen.queryByText("Sample checklist — Thai applicant, car")).not.toBeInTheDocument();
     expect(screen.getByText("Demo dress code for a sample physical test")).toBeInTheDocument();
+  });
+
+  it("omits the first-time car service from the confirmation type line", () => {
+    const car = {
+      ...booking,
+      serviceName: "First-time application — car",
+      serviceNameTh: "คำขอครั้งแรก — รถยนต์",
+      serviceSlug: "new-car",
+      vehicleCategory: "car",
+    };
+    const { unmount } = renderConfirmation(car);
+    expect(screen.getByText("NEW THAI DRIVING LICENSE")).toBeInTheDocument();
+    expect(screen.queryByText(/First-time application/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/first time application/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/—\s*car/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Vehicle type")).not.toBeInTheDocument();
+    expect(screen.queryByText("Car")).not.toBeInTheDocument();
+    unmount();
+
+    renderConfirmation({ ...car, applicantCategory: "thai" });
+    expect(screen.getByText("ใบอนุญาตขับขี่ไทยใหม่")).toBeInTheDocument();
+    expect(screen.queryByText(/คำขอครั้งแรก/)).not.toBeInTheDocument();
+    expect(screen.queryByText("รถยนต์")).not.toBeInTheDocument();
+    expect(presentTicket(booking, "th").bookingType).toBe("ใบอนุญาตขับขี่ไทยใหม่: คำขอครั้งแรก — รถจักรยานยนต์");
   });
 
   it("downloads a PNG and keeps the disclaimer and QR in the print layout", async () => {

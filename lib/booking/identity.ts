@@ -3,7 +3,7 @@ const THAI_ID_LENGTH = 13;
 export function normalizeIdentityNumber(value: string) {
   const compact = value.trim().replace(/[\s-]/g, "").toUpperCase();
   if (/^\d{13}$/.test(compact)) return isThaiNationalId(compact) ? compact : null;
-  if (/^[A-Z0-9]{6,12}$/.test(compact) && /\d/.test(compact)) return compact;
+  if (/^[A-Z0-9]{6,13}$/.test(compact) && /\d/.test(compact)) return compact;
   return null;
 }
 

@@ -94,6 +94,30 @@ export const officeSeed = [
     province_th: "สุราษฎร์ธานี",
     demo_label: "Demo location — not an official DLT office",
   },
+  {
+    slug: "surat-thani",
+    name: "Surat Thani Provincial Transport Office",
+    name_th: "สำนักงานขนส่งจังหวัดสุราษฎร์ธานี",
+    province: "Surat Thani",
+    province_th: "สุราษฎร์ธานี",
+    demo_label: "Demo location — not an official DLT office",
+  },
+  {
+    slug: "pathum-thani",
+    name: "Pathum Thani Provincial Transport Office",
+    name_th: "สำนักงานขนส่งจังหวัดปทุมธานี",
+    province: "Pathum Thani",
+    province_th: "ปทุมธานี",
+    demo_label: "Demo location — not an official DLT office",
+  },
+  {
+    slug: "phuket",
+    name: "Phuket Provincial Transport Office",
+    name_th: "สำนักงานขนส่งจังหวัดภูเก็ต",
+    province: "Phuket",
+    province_th: "ภูเก็ต",
+    demo_label: "Demo location — not an official DLT office",
+  },
 ];
 
 const categoryChecklist = guidance([

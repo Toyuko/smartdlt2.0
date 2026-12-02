@@ -6,7 +6,7 @@ import { QrCard } from "@/components/booking/qr-card";
 import type { VerificationOutcome } from "@/lib/booking/outcomes";
 import { presentTicket } from "@/lib/booking/ticket-view";
 import { DEMO_NOTICE } from "@/lib/demo-notice";
-import { th } from "@/lib/i18n/dictionary";
+import { en, th } from "@/lib/i18n/dictionary";
 import type { PublicBooking } from "@/lib/booking/public-view";
 
 export function ConfirmationScreen({
@@ -17,10 +17,28 @@ export function ConfirmationScreen({
   outcome: VerificationOutcome;
   initialTicketUrl?: string;
 }) {
-  const t = th;
+  const locale = booking.applicantCategory === "foreign" ? "en" : "th";
+  const t = locale === "en" ? en : th;
   const [ticketUrl, setTicketUrl] = useState(initialTicketUrl);
   const [documentsOpen, setDocumentsOpen] = useState(false);
-  const view = presentTicket(booking, "th");
+  const view = presentTicket(booking, locale);
+  const bookingType =
+    booking.serviceSlug === "renewal-car" && locale === "en"
+      ? "RENEW THAI DRIVING LICENSE"
+      : booking.serviceSlug === "new-car" && locale === "en"
+        ? "NEW THAI DRIVING LICENSE"
+        : booking.serviceSlug === "new-car"
+          ? view.category
+          : view.bookingType;
+  const showBothVehicles = booking.answers.foreignLicenceClass === "both";
+  const vehicle = showBothVehicles
+    ? locale === "en"
+      ? "Car and Motorcycle"
+      : view.vehicle
+    : booking.serviceSlug === "new-car" || booking.serviceSlug === "renewal-car"
+      ? ""
+      : view.vehicle;
+  const vehicleHeading = showBothVehicles && locale === "en" ? "Vehicle" : t.confirm.slipVehicle;
 
   useEffect(() => {
     if (initialTicketUrl) return;
@@ -31,7 +49,7 @@ export function ConfirmationScreen({
   }, [booking.reference, initialTicketUrl]);
 
   return (
-    <div lang="th" className="confirmation-page min-h-dvh bg-[linear-gradient(180deg,#f3e6fb_0%,#f7f1fb_24%,#f6f6f8_58%,#f5f5f7_100%)] px-4 pb-16 pt-5">
+    <div lang={locale} className="confirmation-page min-h-dvh bg-[linear-gradient(180deg,#f3e6fb_0%,#f7f1fb_24%,#f6f6f8_58%,#f5f5f7_100%)] px-4 pb-16 pt-5">
       <div data-testid="confirmation-layout" className="mx-auto w-full max-w-md overflow-x-hidden">
         <p className="print-disclaimer slip-legal" data-testid="print-disclaimer">
           {DEMO_NOTICE}
@@ -46,7 +64,7 @@ export function ConfirmationScreen({
             <SlotArrow />
             <p className="text-right text-[15px] font-bold tabular-nums leading-5 text-[#171717]">{view.slipRound}</p>
           </div>
-          <p className="mt-4 text-[14px] font-semibold leading-6 text-[#6d28d9]">{view.bookingType}</p>
+          <p className="mt-4 text-[14px] font-semibold leading-6 text-[#6d28d9]">{bookingType}</p>
         </section>
 
         <section className="print-card mt-4 overflow-hidden rounded-[22px] bg-white shadow-[0_10px_28px_rgba(80,40,140,0.06)]">
@@ -61,13 +79,13 @@ export function ConfirmationScreen({
             </p>
           </div>
           <div className="px-5 pb-5 pt-4 text-center">
-            {view.vehicle ? (
+            {vehicle ? (
               <>
-                <p className="text-[12px] leading-4 text-[#9a9aa4]">{t.confirm.slipVehicle}</p>
-                <p className="mt-1.5 text-[15px] font-bold leading-6 text-[#6d28d9]">{view.vehicle}</p>
+                <p className="text-[12px] leading-4 text-[#9a9aa4]">{vehicleHeading}</p>
+                <p className="mt-1.5 text-[15px] font-bold leading-6 text-[#6d28d9]">{vehicle}</p>
               </>
             ) : null}
-            <p className={view.vehicle ? "mt-5 text-[12px] leading-4 text-[#9a9aa4]" : "text-[12px] leading-4 text-[#9a9aa4]"}>
+            <p className={vehicle ? "mt-5 text-[12px] leading-4 text-[#9a9aa4]" : "text-[12px] leading-4 text-[#9a9aa4]"}>
               {t.confirm.queueRecord}
             </p>
             {ticketUrl ? <QrCard verificationUrl={ticketUrl} reference={booking.reference} layout="slip" /> : null}
