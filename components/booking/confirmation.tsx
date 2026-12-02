@@ -130,11 +130,11 @@ function Info({
   testId?: string;
 }) {
   return (
-    <div className={`min-w-0 ${align === "right" ? "text-right" : "text-left"}`}>
+    <div className={`${align === "right" ? "shrink-0 text-right" : "min-w-0 text-left"}`}>
       <p className="text-[12px] leading-4 text-[#9a9aa4]">{label}</p>
       <p
         data-testid={testId}
-        className={`mt-1.5 break-words text-[15px] font-bold leading-6 ${tone === "ink" ? "text-[#171717]" : "text-[#6d28d9]"}`}
+        className={`mt-1.5 text-[15px] font-bold leading-6 ${align === "right" ? "whitespace-nowrap" : "break-words"} ${tone === "ink" ? "text-[#171717]" : "text-[#6d28d9]"}`}
       >
         {value}
       </p>
