@@ -4,6 +4,7 @@ import type { BookingCategory } from "@/lib/booking/categories";
 import { decideVerificationOutcome, type BookingStatus, type VerificationOutcome } from "@/lib/booking/outcomes";
 import type { BookingContext, BookingWriter, ReserveInput, ReserveResult } from "@/lib/booking/create-booking";
 import type { PublicBooking } from "@/lib/booking/public-view";
+import { normalizeIdentityNumber } from "@/lib/booking/identity";
 import { hashToken } from "@/lib/booking/tokens";
 import { HttpError, httpErrorFromDb, readDbCode } from "@/lib/http";
 import { monthRangeBangkok } from "@/lib/time";
@@ -289,6 +290,22 @@ export async function getPublicByReference(reference: string) {
   const { data, error } = await admin.from("bookings").select(PUBLIC_COLUMNS).eq("reference", reference).maybeSingle();
   if (error) fail(error, "booking_unavailable");
   return data ? mapPublic(data as unknown as Record<string, unknown>) : null;
+}
+
+export async function listPublicByIdentity(identityNumber: string) {
+  const normalized = normalizeIdentityNumber(identityNumber);
+  if (!normalized) return [];
+  if (videoPreviewEnabled()) return [];
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("bookings")
+    .select(PUBLIC_COLUMNS)
+    .eq("identity_number", normalized)
+    .neq("status", "cancelled")
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (error) fail(error, "booking_unavailable");
+  return (data ?? []).map((row) => mapPublic(row as unknown as Record<string, unknown>));
 }
 
 export async function getPublicByTokenHash(tokenHash: string) {

@@ -29,9 +29,15 @@ export async function proxy(request: NextRequest) {
     redirectUrl.searchParams.set("next", path);
     return NextResponse.redirect(redirectUrl);
   }
+  if (!data.user && path.startsWith("/account")) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/login";
+    redirectUrl.search = "";
+    return NextResponse.redirect(redirectUrl);
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/staff/:path*"],
+  matcher: ["/staff/:path*", "/account", "/account/:path*", "/login"],
 };

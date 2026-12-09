@@ -10,6 +10,7 @@ export default function HomePage() {
     { href: "/book", title: t.home.newAppointment, body: t.home.newAppointmentBody, testId: "start-booking", primary: true },
     { href: "/lookup", title: t.home.findBooking, body: t.home.findBookingBody, testId: "find-booking", primary: false },
     { href: "/services", title: t.home.guide, body: t.home.guideBody, testId: "service-guide", primary: false },
+    { href: "/login", title: t.home.customerPortal, body: t.home.customerPortalBody, testId: "customer-portal", primary: false },
     { href: "/staff/login", title: t.home.staffPortal, body: t.home.staffPortalBody, testId: "staff-portal", primary: false },
   ];
   const cards = [
