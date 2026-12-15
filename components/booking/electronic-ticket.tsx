@@ -5,7 +5,7 @@ import { StaffDemoActions } from "@/components/booking/staff-demo-actions";
 import type { SavedGuidance } from "@/lib/booking/categories";
 import type { BookingStatus, VerificationOutcome } from "@/lib/booking/outcomes";
 import { DATABASE_RETRY_TH, presentTicket, TICKET_STATUS_TH } from "@/lib/booking/ticket-view";
-import { DEMO_NOTICE_TH, SAMPLE_GUIDANCE_NOTE } from "@/lib/demo-notice";
+import { DEMO_NOTICE_TH } from "@/lib/demo-notice";
 import { th } from "@/lib/i18n/dictionary";
 import type { PublicBooking } from "@/lib/booking/public-view";
 
@@ -70,16 +70,6 @@ export function ElectronicTicket({
     return (
       <div lang="th" className="ticket-page min-h-dvh bg-white">
         <article data-testid="ticket-sheet" className="ticket-sheet mx-auto w-full max-w-md overflow-x-hidden bg-white px-5 pb-16 pt-8">
-          <p className="print-disclaimer slip-legal" data-testid="print-disclaimer">
-            {DEMO_NOTICE_TH}
-          </p>
-          <p
-            data-testid="ticket-status"
-            role="status"
-            className={outcome === "valid" ? "slip-legal" : "mx-auto mt-4 max-w-md rounded-2xl bg-brand-soft px-4 py-3 text-center text-sm font-bold leading-6 text-brand-dark"}
-          >
-            {TICKET_STATUS_TH[outcome]}
-          </p>
           <AppointmentSeal />
           <h1 className="mt-5 text-center text-[18px] font-bold leading-7 text-[#1a1a1a]">{SCAN_SHEET.title}</h1>
 
@@ -231,6 +221,16 @@ function scanBookingType(booking: PublicBooking, view: ReturnType<typeof present
   return `${view.applicantShort}: ${label}`;
 }
 
+function withoutDemoWords(text: string) {
+  return text
+    .replace(/\bdemonstrations?\b/gi, "")
+    .replace(/\bdemos?\b/gi, "")
+    .replace(/สาธิต/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+}
+
 function guidanceCopy(guidance: SavedGuidance, locale: "en" | "th") {
   const parts: string[] = [];
   const dress = guidance.dressCode;
@@ -240,13 +240,12 @@ function guidanceCopy(guidance: SavedGuidance, locale: "en" | "th") {
     parts.push(...(locale === "th" ? dress.itemsTh : dress.itemsEn));
   }
   parts.push(locale === "th" ? guidance.titleTh : guidance.titleEn);
-  parts.push(SAMPLE_GUIDANCE_NOTE);
   for (const item of guidance.items) {
     const text = locale === "th" ? item.th : item.en;
     const validity = locale === "th" ? item.validityTh : item.validityEn;
     parts.push(validity ? `${text} (${validity})` : text);
   }
-  return parts.filter(Boolean).join(" ");
+  return parts.map(withoutDemoWords).filter(Boolean).join(" ");
 }
 
 function ScanSection({ title, children }: { title: string; children: ReactNode }) {

@@ -224,9 +224,15 @@ describe("booking confirmation and electronic ticket", () => {
     expect(screen.getByText("VD-TEST-BOOK")).toBeInTheDocument();
     expect(screen.getByText(formatAppointmentDate(startsAt))).toBeInTheDocument();
     expect(screen.getByText("08:00 - 09:00 น.")).toBeInTheDocument();
-    expect(screen.getByText(/Demo dress code for a sample physical test/)).toBeInTheDocument();
+    const sheet = screen.getByTestId("ticket-sheet");
+    expect(sheet).toHaveTextContent(/dress code for a sample physical test/);
+    expect(sheet).toHaveTextContent(/wear a shirt with sleeves/);
+    expect(sheet).not.toHaveTextContent(/demo/i);
+    expect(sheet).not.toHaveTextContent(/demonstration/i);
+    expect(sheet).not.toHaveTextContent(/สาธิต/);
+    expect(screen.queryByTestId("print-disclaimer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ticket-status")).not.toBeInTheDocument();
     expect(screen.getByTestId("qr-print")).toHaveAttribute("data-qr-payload", ticketUrl);
-    expect(screen.getByTestId("ticket-status")).toHaveTextContent(TICKET_STATUS_TH.valid);
     expect(screen.getByRole("link", { name: "กลับไปหน้ายืนยันการจอง" })).toHaveAttribute("href", "/booking-confirmation/VD-TEST-BOOK");
     expect(screen.getByTestId("ticket-sheet").className).toContain("max-w-md");
   });
