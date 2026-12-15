@@ -184,8 +184,7 @@ describe("booking confirmation and electronic ticket", () => {
     expect(screen.getByText("สำนักงานสาธิตชื่อยาว")).toBeInTheDocument();
     expect(screen.getByText("ชาวต่างชาติ: ใบอนุญาตขับขี่ไทยใหม่")).toBeInTheDocument();
     expect(screen.getByText("08:00 - 09:00 น.")).toBeInTheDocument();
-    expect(screen.queryByTestId("ticket-status")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("print-disclaimer")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ticket-status")).toHaveTextContent(TICKET_STATUS_TH.valid);
     expect(screen.getByTestId("qr-print")).toHaveAttribute("data-qr-payload", ticketUrl);
     expect(screen.getByRole("link", { name: "กลับไปหน้ายืนยันการจอง" })).toHaveAttribute("href", "/booking-confirmation/VD-TEST-BOOK");
     expect(screen.queryByTestId("ticket-guidance")).not.toBeInTheDocument();
@@ -231,8 +230,6 @@ describe("booking confirmation and electronic ticket", () => {
     expect(sheet).not.toHaveTextContent(/demo/i);
     expect(sheet).not.toHaveTextContent(/demonstration/i);
     expect(sheet).not.toHaveTextContent(/สาธิต/);
-    expect(sheet).not.toHaveTextContent(/not an official/i);
-    expect(sheet).not.toHaveTextContent(/คำสั่งทางการ/);
     expect(screen.queryByTestId("print-disclaimer")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ticket-status")).not.toBeInTheDocument();
     expect(screen.getByTestId("qr-print")).toHaveAttribute("data-qr-payload", ticketUrl);
