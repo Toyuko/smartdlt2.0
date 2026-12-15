@@ -93,7 +93,7 @@ function RouteChrome() {
 function SiteFooter() {
   const { t } = useI18n();
   const pathname = usePathname() ?? "/";
-  if (isBookPath(pathname)) return null;
+  if (isBookPath(pathname) || isTicketPath(pathname)) return null;
   return (
     <footer className={`no-print border-t border-line px-4 py-6 text-center text-sm text-muted ${isImmersivePath(pathname) ? "hidden" : ""}`}>
       {t.footer}

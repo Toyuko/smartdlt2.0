@@ -121,12 +121,11 @@ export function ElectronicTicket({
   return (
     <div lang="th" className="ticket-page min-h-dvh bg-white px-5 py-8">
       <article data-testid="ticket-sheet" className="ticket-sheet mx-auto w-full max-w-lg overflow-x-hidden">
-        <p className="print-disclaimer slip-legal" data-testid="print-disclaimer">
-          {DEMO_NOTICE_TH}
-        </p>
-        <p data-testid="ticket-status" role="status" className={outcome === "valid" ? "slip-legal" : "mx-auto mt-4 max-w-md rounded-2xl bg-brand-soft px-4 py-3 text-center text-sm font-bold leading-6 text-brand-dark"}>
-          {TICKET_STATUS_TH[outcome]}
-        </p>
+        {outcome === "valid" ? null : (
+          <p data-testid="ticket-status" role="status" className="mx-auto mt-4 max-w-md rounded-2xl bg-brand-soft px-4 py-3 text-center text-sm font-bold leading-6 text-brand-dark">
+            {TICKET_STATUS_TH[outcome]}
+          </p>
+        )}
 
         <Section title={SHEET.personal}>
           <Field label={SHEET.citizenId} value={view.identityNumber || "—"} />
@@ -236,7 +235,6 @@ function guidanceCopy(guidance: SavedGuidance, locale: "en" | "th") {
   const dress = guidance.dressCode;
   if (dress) {
     parts.push(locale === "th" ? dress.titleTh : dress.titleEn);
-    parts.push(locale === "th" ? dress.noteTh : dress.noteEn);
     parts.push(...(locale === "th" ? dress.itemsTh : dress.itemsEn));
   }
   parts.push(locale === "th" ? guidance.titleTh : guidance.titleEn);
