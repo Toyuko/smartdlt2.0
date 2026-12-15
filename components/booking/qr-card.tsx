@@ -16,7 +16,7 @@ export function QrCard({
   reference: string;
   imageSrc?: string;
   heading?: string;
-  layout?: "full" | "slip" | "ticket";
+  layout?: "full" | "slip" | "ticket" | "sheet";
 }) {
   const { t } = useI18n();
   const [generated, setGenerated] = useState("");
@@ -64,15 +64,27 @@ export function QrCard({
     link.remove();
   }
 
-  if (layout === "ticket") {
+  if (layout === "ticket" || layout === "sheet") {
     return (
-      <figure data-testid="qr-print" data-qr-payload={verificationUrl} className="qr-print flex w-full justify-center">
-        {src ? (
-          <img src={src} alt={reference} width={256} height={256} className="h-auto w-64 max-w-full" />
-        ) : (
-          <QrPlaceholder reference={reference} label={th.book.submitting} />
-        )}
-      </figure>
+      <div className={layout === "sheet" ? "mt-10" : undefined}>
+        <figure data-testid="qr-print" data-qr-payload={verificationUrl} className="qr-print flex w-full justify-center">
+          {src ? (
+            <img src={src} alt={reference} width={256} height={256} className="h-auto w-64 max-w-full" />
+          ) : (
+            <QrPlaceholder reference={reference} label={th.book.submitting} />
+          )}
+        </figure>
+        {layout === "sheet" ? (
+          <div className="no-print mt-6 flex justify-center gap-6 text-sm text-[#8b93a0]">
+            <button type="button" className="min-h-11 underline-offset-2 hover:underline" onClick={() => void save()}>
+              {t.actions.saveQr}
+            </button>
+            <button type="button" className="min-h-11 underline-offset-2 hover:underline" onClick={() => window.print()}>
+              {t.actions.print}
+            </button>
+          </div>
+        ) : null}
+      </div>
     );
   }
 

@@ -9,7 +9,7 @@ import { AppProviders } from "@/components/language";
 import { categoryBySlug, snapshotGuidance } from "@/lib/booking/categories";
 import { createDemoBooking, type BookingWriter } from "@/lib/booking/create-booking";
 import { DATABASE_RETRY_TH, presentTicket, TICKET_STATUS_TH } from "@/lib/booking/ticket-view";
-import { formatSlotRange } from "@/lib/time";
+import { formatAppointmentDate, formatSlotRange } from "@/lib/time";
 import { DEMO_NOTICE } from "@/lib/demo-notice";
 import type { PublicBooking } from "@/lib/booking/public-view";
 
@@ -98,6 +98,39 @@ describe("booking confirmation and electronic ticket", () => {
     expect(screen.getByText("Demo dress code for a sample physical test")).toBeInTheDocument();
   });
 
+  it("renders a Phuket booking as an e-booking slip and keeps the saved fields", () => {
+    renderConfirmation({
+      ...booking,
+      province: "Phuket",
+      provinceTh: "ภูเก็ต",
+      officeNameTh: "สำนักงานขนส่งจังหวัดภูเก็ต",
+    });
+    expect(screen.getByRole("heading", { name: "ใบนัดอิเล็กทรอนิกส์(E-Booking)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ข้อมูลส่วนตัว" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ข้อมูลการจอง" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ข้อมูลการนัดหมาย" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "คำแนะนำ" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Booking information" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("identity-number")).toHaveTextContent("HN755235");
+    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(screen.getByText("Visitor")).toBeInTheDocument();
+    expect(screen.getByText("ภูเก็ต")).toBeInTheDocument();
+    expect(screen.getByTestId("office-name")).toHaveTextContent("สำนักงานขนส่งจังหวัดภูเก็ต");
+    expect(screen.getByTestId("office-name").className).toContain("break-words");
+    expect(screen.getByText("ชาวต่างชาติ: New Thai Driving Licence: First-time application — motorcycle")).toBeInTheDocument();
+    expect(screen.getByText("Motorcycle")).toBeInTheDocument();
+    expect(screen.getByText("VD-TEST-BOOK")).toBeInTheDocument();
+    expect(screen.getByText(formatAppointmentDate(startsAt))).toBeInTheDocument();
+    expect(screen.getByText("08:00 - 09:00 น.")).toBeInTheDocument();
+    expect(screen.getByText(/Demo dress code for a sample physical test/)).toBeInTheDocument();
+    expect(screen.getByText(/Sample checklist — foreign applicant/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Required Documents to prepare" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("qr-print")).toHaveAttribute("data-qr-payload", ticketUrl);
+    expect(screen.getByTestId("print-disclaimer")).toHaveTextContent(DEMO_NOTICE);
+    expect(screen.getByTestId("confirmation-layout").className).toContain("max-w-md");
+    expect(screen.getByTestId("confirmation-layout").className).toContain("overflow-x-hidden");
+  });
+
   it("omits the first-time car service from the confirmation type line", () => {
     const car = {
       ...booking,
@@ -120,6 +153,12 @@ describe("booking confirmation and electronic ticket", () => {
     expect(screen.queryByText(/คำขอครั้งแรก/)).not.toBeInTheDocument();
     expect(screen.queryByText("รถยนต์")).not.toBeInTheDocument();
     expect(presentTicket(booking, "th").bookingType).toBe("ใบอนุญาตขับขี่ไทยใหม่: คำขอครั้งแรก — รถจักรยานยนต์");
+    cleanup();
+
+    renderConfirmation({ ...car, province: "Phuket", provinceTh: "ภูเก็ต" });
+    expect(screen.getByText("ชาวต่างชาติ: NEW THAI DRIVING LICENSE")).toBeInTheDocument();
+    expect(screen.queryByText("Car")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Booking information" })).not.toBeInTheDocument();
   });
 
   it("downloads a PNG and keeps the disclaimer and QR in the print layout", async () => {

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { GuidancePanel } from "@/components/booking/document-guidance";
 import { QrCard } from "@/components/booking/qr-card";
+import type { SavedGuidance } from "@/lib/booking/categories";
 import type { VerificationOutcome } from "@/lib/booking/outcomes";
 import { presentTicket } from "@/lib/booking/ticket-view";
-import { DEMO_NOTICE } from "@/lib/demo-notice";
+import { DEMO_NOTICE, SAMPLE_GUIDANCE_NOTE } from "@/lib/demo-notice";
 import { en, th } from "@/lib/i18n/dictionary";
 import type { PublicBooking } from "@/lib/booking/public-view";
 
@@ -30,15 +31,22 @@ export function ConfirmationScreen({
         : booking.serviceSlug === "new-car"
           ? view.category
           : view.bookingType;
-  const showBothVehicles = booking.answers.foreignLicenceClass === "both";
+  const licenceClass = booking.answers.foreignLicenceClass;
+  const showBothVehicles = licenceClass === "both";
+  const showCarOnly = licenceClass === "car";
   const vehicle = showBothVehicles
     ? locale === "en"
       ? "Car and Motorcycle"
       : view.vehicle
-    : booking.serviceSlug === "new-car" || booking.serviceSlug === "renewal-car"
-      ? ""
-      : view.vehicle;
-  const vehicleHeading = showBothVehicles && locale === "en" ? "Vehicle" : t.confirm.slipVehicle;
+    : showCarOnly
+      ? locale === "en"
+        ? "Car"
+        : view.vehicle
+      : booking.serviceSlug === "new-car" || booking.serviceSlug === "renewal-car"
+        ? ""
+        : view.vehicle;
+  const vehicleHeading =
+    (showBothVehicles || showCarOnly) && locale === "en" ? "Vehicle" : t.confirm.slipVehicle;
 
   useEffect(() => {
     if (initialTicketUrl) return;
@@ -47,6 +55,19 @@ export function ConfirmationScreen({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTicketUrl(stored);
   }, [booking.reference, initialTicketUrl]);
+
+  if (isPhuketBooking(booking)) {
+    return (
+      <PhuketConfirmation
+        locale={locale}
+        view={view}
+        bookingType={sheetBookingType(view.applicantShort, bookingType)}
+        vehicle={vehicle}
+        ticketUrl={ticketUrl}
+        reference={booking.reference}
+      />
+    );
+  }
 
   return (
     <div lang={locale} className="confirmation-page min-h-dvh bg-[linear-gradient(180deg,#f3e6fb_0%,#f7f1fb_24%,#f6f6f8_58%,#f5f5f7_100%)] px-4 pb-16 pt-5">
@@ -150,6 +171,151 @@ function SlotArrow() {
         <path d="M2 1.2 7.2 5 2 8.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
+  );
+}
+
+const PHUKET_SHEET = {
+  title: "ใบนัดอิเล็กทรอนิกส์(E-Booking)",
+  personal: "ข้อมูลส่วนตัว",
+  citizenId: "หมายเลขประจำตัวประชาชน",
+  firstName: "ชื่อ",
+  lastName: "นามสกุล",
+  booking: "ข้อมูลการจอง",
+  province: "จังหวัดที่ทำการจอง",
+  office: "สำนักงานที่ทำการจอง",
+  type: "ประเภทการจอง",
+  vehicle: "ชนิดรถ",
+  appointment: "ข้อมูลการนัดหมาย",
+  code: "รหัสการจอง",
+  date: "วันที่นัด",
+  time: "เวลา",
+  guidance: "คำแนะนำ",
+} as const;
+
+export function isPhuketBooking(booking: Pick<PublicBooking, "province" | "provinceTh">) {
+  return booking.province.trim().toLowerCase() === "phuket" || booking.provinceTh.trim() === "ภูเก็ต";
+}
+
+function sheetBookingType(applicantShort: string, bookingType: string) {
+  const type = bookingType.trim();
+  if (!applicantShort || type.startsWith(`${applicantShort}:`)) return type;
+  return `${applicantShort}: ${type}`;
+}
+
+function guidanceCopy(guidance: SavedGuidance, locale: "en" | "th") {
+  const parts: string[] = [];
+  const dress = guidance.dressCode;
+  if (dress) {
+    parts.push(locale === "th" ? dress.titleTh : dress.titleEn);
+    parts.push(locale === "th" ? dress.noteTh : dress.noteEn);
+    parts.push(...(locale === "th" ? dress.itemsTh : dress.itemsEn));
+  }
+  parts.push(locale === "th" ? guidance.titleTh : guidance.titleEn);
+  parts.push(SAMPLE_GUIDANCE_NOTE);
+  for (const item of guidance.items) {
+    const text = locale === "th" ? item.th : item.en;
+    const validity = locale === "th" ? item.validityTh : item.validityEn;
+    parts.push(validity ? `${text} (${validity})` : text);
+  }
+  return parts.filter(Boolean).join(" ");
+}
+
+function PhuketConfirmation({
+  locale,
+  view,
+  bookingType,
+  vehicle,
+  ticketUrl,
+  reference,
+}: {
+  locale: "en" | "th";
+  view: ReturnType<typeof presentTicket>;
+  bookingType: string;
+  vehicle: string;
+  ticketUrl: string;
+  reference: string;
+}) {
+  return (
+    <div lang="th" className="confirmation-page min-h-dvh bg-white">
+      <article data-testid="confirmation-layout" className="mx-auto w-full max-w-md overflow-x-hidden bg-white px-5 pb-16 pt-8">
+        <p className="print-disclaimer slip-legal" data-testid="print-disclaimer">
+          {DEMO_NOTICE}
+        </p>
+        <AppointmentSeal />
+        <h1 className="mt-5 text-center text-[18px] font-bold leading-7 text-[#1a1a1a]">{PHUKET_SHEET.title}</h1>
+
+        <SheetSection title={PHUKET_SHEET.personal}>
+          <SheetField label={PHUKET_SHEET.citizenId} value={view.identityNumber || "—"} testId="identity-number" />
+          <SheetField label={PHUKET_SHEET.firstName} value={view.firstName} />
+          <SheetField label={PHUKET_SHEET.lastName} value={view.lastName} />
+        </SheetSection>
+
+        <SheetSection title={PHUKET_SHEET.booking}>
+          <SheetField label={PHUKET_SHEET.province} value={view.provinceTh} />
+          <SheetField label={PHUKET_SHEET.office} value={view.officeTh} testId="office-name" />
+          <SheetField label={PHUKET_SHEET.type} value={bookingType} />
+          {vehicle ? <SheetField label={PHUKET_SHEET.vehicle} value={vehicle} /> : null}
+        </SheetSection>
+
+        <SheetSection title={PHUKET_SHEET.appointment}>
+          <SheetField label={PHUKET_SHEET.code} value={view.reference} />
+          <SheetField label={PHUKET_SHEET.date} value={view.ticketDate} />
+          <SheetField label={PHUKET_SHEET.time} value={view.ticketTime} />
+        </SheetSection>
+
+        <section className="mt-8">
+          <h2 className="text-[17px] font-bold leading-6 text-[#1a1a1a]">{PHUKET_SHEET.guidance}</h2>
+          <p className="mt-4 text-[14px] font-normal leading-7 text-[#6a7380]">{guidanceCopy(view.guidance, locale)}</p>
+        </section>
+
+        {ticketUrl ? <QrCard verificationUrl={ticketUrl} reference={reference} layout="sheet" /> : null}
+      </article>
+    </div>
+  );
+}
+
+function SheetSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="text-[17px] font-bold leading-6 text-[#1a1a1a]">{title}</h2>
+      <dl className="m-0 mt-1">{children}</dl>
+    </section>
+  );
+}
+
+function SheetField({ label, value, testId }: { label: string; value: string; testId?: string }) {
+  return (
+    <div className="border-b border-[#e7e9ee] py-[18px]">
+      <dt className="text-[14px] font-normal leading-5 text-[#8b93a3]">{label}</dt>
+      <dd data-testid={testId} className="m-0 mt-1.5 break-words text-[15px] font-normal leading-6 text-[#5c6570]">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function AppointmentSeal() {
+  const rawId = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 128 128" className="mx-auto h-[108px] w-[108px]" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${rawId}-seal`} cx="42%" cy="36%" r="68%">
+          <stop offset="0%" stopColor="#6a449c" />
+          <stop offset="100%" stopColor="#3e226f" />
+        </radialGradient>
+      </defs>
+      <circle cx="64" cy="64" r="62" fill={`url(#${rawId}-seal)`} />
+      <circle cx="64" cy="64" r="58" fill="none" stroke="#f0d48a" strokeWidth="2.5" />
+      <circle cx="64" cy="64" r="53" fill="none" stroke="#d7b15a" strokeWidth="1" />
+      <circle cx="64" cy="64" r="49" fill="none" stroke="#e7c56a" strokeWidth="5" strokeDasharray="1.2 3.4" />
+      <circle cx="64" cy="64" r="40" fill="#45286f" stroke="#f0d48a" strokeWidth="1.3" />
+      <g fill="#f3d98a">
+        <path d="M62 46c-16-10-30 0-32 12 10-2 20-1 32 8 12-9 22-10 32-8-2-12-16-22-32-12z" />
+        <path d="M64 52c-7 6-9 16-8 26 3-6 5-10 8-12 3 2 5 6 8 12 1-10-1-20-8-26z" />
+        <path d="M58 78c2 8 4 12 6 16 2-4 4-8 6-16-4 2-8 2-12 0z" />
+        <circle cx="64" cy="48" r="4.5" />
+      </g>
+    </svg>
   );
 }
 
