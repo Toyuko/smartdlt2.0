@@ -69,9 +69,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <div id="content" className="flex-1">
           {children}
         </div>
-        <Suspense
-          fallback={<footer className="no-print border-t border-line px-4 py-6 text-center text-sm text-muted">{t.footer}</footer>}
-        >
+        <Suspense fallback={null}>
           <SiteFooter />
         </Suspense>
       </div>
@@ -93,7 +91,7 @@ function RouteChrome() {
 function SiteFooter() {
   const { t } = useI18n();
   const pathname = usePathname() ?? "/";
-  if (isBookPath(pathname)) return null;
+  if (isBookPath(pathname) || isTicketPath(pathname)) return null;
   return (
     <footer className={`no-print border-t border-line px-4 py-6 text-center text-sm text-muted ${isImmersivePath(pathname) ? "hidden" : ""}`}>
       {t.footer}
